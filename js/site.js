@@ -60,13 +60,32 @@
     var lbImg=$("img",lb);
     $$("[data-lightbox]").forEach(function(el){
       el.addEventListener("click",function(){
-        lbImg.src=el.getAttribute("data-lightbox");lb.classList.add("is-open");d.body.style.overflow="hidden";
+        lbImg.src=el.getAttribute("data-lightbox");lb.classList.add("is-open");lb.setAttribute("aria-hidden","false");d.body.style.overflow="hidden";
       });
     });
-    var closeLb=function(){lb.classList.remove("is-open");d.body.style.overflow=""};
+    var closeLb=function(){lb.classList.remove("is-open");lb.setAttribute("aria-hidden","true");d.body.style.overflow=""};
     lb.addEventListener("click",function(e){if(e.target===lb||e.target.closest(".lb-close"))closeLb()});
     d.addEventListener("keydown",function(e){if(e.key==="Escape")closeLb()});
   }
+
+  /* ---------- toast ---------- */
+  var toastEl=null,toastTimer=null;
+  function toast(msg){
+    if(!d.body)return;
+    if(!toastEl){
+      toastEl=d.createElement("div");
+      toastEl.className="toast";
+      toastEl.innerHTML='<span class="t-ic">'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'+'</span><span class="t-msg"></span><button class="t-cart">View basket</button><button class="t-x" aria-label="Dismiss">&times;</button>';
+      d.body.appendChild(toastEl);
+      toastEl.querySelector(".t-x").addEventListener("click",hideToast);
+      toastEl.querySelector(".t-cart").addEventListener("click",function(){hideToast();renderCart();openCart()});
+    }
+    toastEl.querySelector(".t-msg").textContent=msg;
+    toastEl.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(hideToast,3400);
+  }
+  function hideToast(){if(toastEl)toastEl.classList.remove("is-on")}
 
   /* ---------- cart (services/products) ---------- */
   var cart=[]
@@ -108,7 +127,8 @@
       if(!data)return;
       var found=cart.filter(function(i){return i.id===el})[0];
       if(found){found.qty++}else{cart.push({id:el,name:data.name,price:data.price,img:data.img||"",qty:1})}
-      renderCart();openCart();
+      renderCart();
+      toast(data.name+" added to basket");
     });
   });
   if(drawer){
